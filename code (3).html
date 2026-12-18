@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Drift Lane</title>
+  <!-- Google AdSense H5 Games Placement API (replace data-ad-client with your ca-pub ID) -->
+  <script async
+    data-ad-client="ca-pub-0000000000000000"
+    data-ad-frequency-hint="30s"
+    src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js">
+  </script>
+  <script>
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function(o) { adsbygoogle.push(o); };
+  </script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --accent: #00e5ff;
+      --fever: #ff9f1c;
+      --danger: #ff2e63;
+      --gold: #ffe600;
+      --text: #e6edf3;
+      --muted: #b0b8c4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    .game-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #101828;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      background: linear-gradient(to bottom, rgba(11,14,20,0.65), transparent);
+    }
+
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--accent), #ff2e63);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hud-row {
+      display: flex;
+      gap: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    }
+
+    .hud-row strong { color: var(--text); }
+
+    .top-hud {
+      position: fixed;
+      top: 48px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    .badge {
+      background: rgba(11, 14, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .strikes {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .strike-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .strike-dot.active {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .fever-pill {
+      display: none;
+      margin-top: 5px;
+      background: linear-gradient(90deg, #ff9f1c, #ff2e63);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      animation: pulse 0.5s infinite alternate;
+    }
+
+    .fever-pill.show { display: inline-block; }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .combo-bar-wrap {
+      width: 96px;
+      height: 6px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .combo-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 0.08s linear;
+    }
+
+    .toast {
+      position: fixed;
+      top: 104px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 12;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-6px);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 14, 20, 0.78);
+      backdrop-filter: blur(6px);
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .overlay h1 {
+      font-size: clamp(2.1rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .overlay p {
+      color: #d0d7de;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      max-width: 420px;
+    }
+
+    .mission-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      width: 100%;
+      max-width: 310px;
+      font-size: 0.85rem;
+      color: #e6edf3;
+    }
+
+    .mission-box strong { color: var(--gold); }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0b0e14;
+      border: none;
+      padding: 13px 22px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn.secondary { background: rgba(38, 47, 64, 0.92); color: var(--text); }
+    .btn.gold { background: var(--gold); color: #0b0e14; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer {
+      position: fixed;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.65);
+      z-index: 25;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+    }
+
+    footer a { color: rgba(255,255,255,0.75); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Drift Lane</div>
+    <div class="hud-row">
+      <span>Score: <strong id="scoreEl">0</strong></span>
+      <span>Best: <strong id="bestEl">0</strong></span>
+      <span>🪙 <strong id="tokenEl">0</strong></span>
+    </div>
+  </header>
+
+  <div class="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="top-hud" id="inGameHud" style="display:none;">
+      <div>
+        <div class="badge" id="stageBadge">COUNTRY</div>
+        <div class="strikes" title="3 strikes without a token ends the run">
+          <div class="strike-dot" id="s1"></div>
+          <div class="strike-dot" id="s2"></div>
+          <div class="strike-dot" id="s3"></div>
+        </div>
+        <div class="fever-pill" id="feverPill">1.5x FEVER</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="badge">COMBO x<span id="comboEl">1</span></div>
+        <div class="combo-bar-wrap"><div class="combo-bar-fill" id="comboBar"></div></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">NEAR MISS +25!</div>
+
+    <div id="startOverlay" class="overlay">
+      <h1>Drift Lane</h1>
+      <p>Slide through <strong>Country → City → Volcano</strong>.<br>Dodge cars, collect tokens to clear strikes, and ride <strong>2-strike 1.5× Fever</strong>.</p>
+      <div class="mission-box" id="missionBox">
+        Daily Mission: <strong id="missionText">Score 300 in one run</strong><br>
+        Progress: <span id="missionProg">0 / 300</span>
+      </div>
+      <div class="btn-group">
+        <button id="startBtn" class="btn">Play</button>
+        <button id="muteBtn" class="btn secondary">Audio: ON</button>
+      </div>
+      <div class="controls-hint">Hold or tap ← / → / A / D, slide finger, or tap left/right</div>
+    </div>
+
+    <div id="gameOverOverlay" class="overlay hidden">
+      <h1 id="crashTitle">Wrecked</h1>
+      <p>Score: <strong id="finalScore">0</strong>  |  Best: <strong id="finalBest">0</strong><br><span id="crashReason" style="font-size:0.85rem;color:#ff8fa3;"></span></p>
+      <div class="btn-group">
+        <button id="adReviveBtn" class="btn gold">Watch Ad to Revive</button>
+        <button id="tokenReviveBtn" class="btn secondary">Use 3 Tokens to Revive</button>
+        <button id="restartBtn" class="btn danger">Play Again</button>
+      </div>
+    </div>
+
+    <div id="adOverlay" class="overlay hidden">
+      <h1>Sponsored Break</h1>
+      <p>Simulated rewarded ad fallback (AdSense H5 <code>adBreak</code> hook ready).</p>
+      <p style="font-size:2.2rem;font-weight:900;color:var(--gold);" id="adCountdown">3</p>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2026 Drift Lane</span>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("scoreEl");
+    const bestEl = document.getElementById("bestEl");
+    const tokenEl = document.getElementById("tokenEl");
+    const comboEl = document.getElementById("comboEl");
+    const comboBar = document.getElementById("comboBar");
+    const stageBadge = document.getElementById("stageBadge");
+    const feverPill = document.getElementById("feverPill");
+    const toast = document.getElementById("toast");
+    const inGameHud = document.getElementById("inGameHud");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const adOverlay = document.getElementById("adOverlay");
+    const adCountdown = document.getElementById("adCountdown");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const adReviveBtn = document.getElementById("adReviveBtn");
+    const tokenReviveBtn = document.getElementById("tokenReviveBtn");
+    const finalScoreEl = document.getElementById("finalScore");
+    const finalBestEl = document.getElementById("finalBest");
+    const crashReasonEl = document.getElementById("crashReason");
+    const missionText = document.getElementById("missionText");
+    const missionProg = document.getElementById("missionProg");
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let HORIZON_Y = H * 0.36;
+    let ROAD_BOTTOM_W = Math.min(W * 1.15, H * 0.95);
+    let ROAD_TOP_W = Math.max(56, W * 0.08);
+    const SEGMENTS = 60;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+      HORIZON_Y = H * 0.36;
+      ROAD_BOTTOM_W = Math.min(W * 1.12, H * 0.95);
+      ROAD_TOP_W = Math.max(54, Math.min(110, W * 0.09));
+      if (!running) draw();
+    }
+    window.addEventListener("resize", resize);
+
+    let bestScore = Number(localStorage.getItem("driftLaneBest") || 0);
+    let tokens = Number(localStorage.getItem("driftLaneTokens") || 0);
+    let missionDone = localStorage.getItem("driftLaneMission") === new Date().toDateString();
+    bestEl.textContent = bestScore;
+    tokenEl.textContent = tokens;
+
+    let audioCtx = null;
+    let audioMuted = false;
+    let musicTimer = null;
+    let musicStep = 0;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, dur, type = "square", vol = 0.06) {
+      if (audioMuted || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function startMusic() {
+      stopMusic();
+      const bass = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+      musicTimer = setInterval(() => {
+        if (!running || audioMuted) return;
+        const f = bass[musicStep % bass.length];
+        playTone(f * (strikes === 2 ? 1.12 : 1), 0.11, "sawtooth", 0.025);
+        musicStep++;
+      }, 145);
+    }
+
+    function stopMusic() {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    }
+
+    // Biomes with horizon hill palettes, sun glow, & biome-specific trees/props
+    const STAGES = [
+      {
+        name: "COUNTRY",
+        skyTop: "#1a3b70",
+        skyBot: "#ff9e5e",
+        sunColor: "rgba(255, 232, 128, 0.85)",
+        sunGlow: "rgba(255, 174, 66, 0.28)",
+        hillFar: "#275852",
+        hillNear: "#1f6b45",
+        grassA: "#2d8651",
+        grassB: "#246e42",
+        roadA: "#343a46",
+        roadB: "#2a2f3a",
+        curbA: "#ff595e",
+        curbB: "#f8f9fa",
+        treeColor: "#1eb376",
+        treeShadow: "#148054",
+        trunkColor: "#5c4033",
+        prop: "tree"
+      },
+      {
+        name: "CITY",
+        skyTop: "#0e0a2b",
+        skyBot: "#b5179e",
+        sunColor: "rgba(255, 86, 177, 0.88)",
+        sunGlow: "rgba(0, 229, 255, 0.22)",
+        hillFar: "#1e1647",
+        hillNear: "#141033",
+        grassA: "#1b1f3b",
+        grassB: "#14172d",
+        roadA: "#252936",
+        roadB: "#1e212c",
+        curbA: "#00e5ff",
+        curbB: "#ff2e63",
+        treeColor: "#00e5ff",
+        treeShadow: "#0099b8",
+        trunkColor: "#3a3f5c",
+        prop: "palm"
+      },
+      {
+        name: "VOLCANO",
+        skyTop: "#240808",
+        skyBot: "#e85d04",
+        sunColor: "rgba(255, 214, 10, 0.82)",
+        sunGlow: "rgba(255, 69, 0, 0.34)",
+        hillFar: "#3d120c",
+        hillNear: "#260b08",
+        grassA: "#3d1f1a",
+        grassB: "#2e1612",
+        roadA: "#231f20",
+        roadB: "#1b1819",
+        curbA: "#ffe600",
+        curbB: "#ff4500",
+        treeColor: "#ff6d00",
+        treeShadow: "#9d2b0b",
+        trunkColor: "#1c1110",
+        prop: "charred"
+      }
+    ];
+
+    let running = false;
+    let rafId = null;
+    let score = 0;
+    let distance = 0;
+    let speed = 0.011;
+    let baseSpeed = 0.011;
+    let maxSpeed = 0.022;
+    let playerLane = 0;
+    let playerX = 0;
+    let strikes = 0;
+    let combo = 1;
+    let comboTimer = 0;
+    let streak = 0;
+    let boostTimer = 0;
+    let shakeTimer = 0;
+    let roadCurve = 0;
+    let targetCurve = 0;
+    let parallaxX = 0;
+    let roadScroll = 0;
+    let hillPhase = 0;
+    let revivedThisRun = false;
+    let trail = [];
+    let entities = [];
+    let spawnCooldown = 0;
+    let toastTimer = null;
+
+    const keysHeld = { left: false, right: false };
+    let holdSteerTimer = 0;
+
+    function steerLeft() { if (playerLane > -1) playerLane--; }
+    function steerRight() { if (playerLane < 1) playerLane++; }
+
+    function getStage() {
+      return STAGES[Math.floor(distance / 180) % STAGES.length];
+    }
+
+    function showToast(msg, color = "#ffe600") {
+      toast.textContent = msg;
+      toast.style.color = color;
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 950);
+    }
+
+    function updateMissionUI() {
+      const prog = missionDone ? 300 : Math.min(300, Math.floor(score));
+      missionText.textContent = missionDone ? "Completed! (+2 tokens)" : "Score 300 in one run";
+      missionProg.textContent = `${prog} / 300`;
+    }
+
+    function updateStrikesUI() {
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById("s" + i).classList.toggle("active", i <= strikes);
+      }
+      feverPill.classList.toggle("show", strikes === 2);
+    }
+
+    function resetRun() {
+      score = 0; distance = 0; speed = baseSpeed;
+      playerLane = 0; playerX = 0; strikes = 0;
+      combo = 1; comboTimer = 0; streak = 0;
+      boostTimer = 0; shakeTimer = 0; roadCurve = 0;
+      targetCurve = 0; parallaxX = 0; roadScroll = 0; hillPhase = 0;
+      revivedThisRun = false; trail = []; entities = [];
+      spawnCooldown = 28;
+      keysHeld.left = false; keysHeld.right = false; holdSteerTimer = 0;
+      updateStrikesUI(); updateMissionUI();
+      scoreEl.textContent = "0"; comboEl.textContent = "1";
+      comboBar.style.width = "0%";
+    }
+
+    function startGame() {
+      initAudio(); resetRun(); running = true;
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      adOverlay.classList.add("hidden");
+      inGameHud.style.display = "flex";
+      startMusic(); loop();
+    }
+
+    function triggerCrash(reason) {
+      running = false; stopMusic(); cancelAnimationFrame(rafId);
+      keysHeld.left = false; keysHeld.right = false;
+      playTone(90, 0.35, "sawtooth", 0.14);
+
+      const finalS = Math.floor(score);
+      if (finalS > bestScore) {
+        bestScore = finalS;
+        localStorage.setItem("driftLaneBest", bestScore);
+        bestEl.textContent = bestScore;
+      }
+      localStorage.setItem("driftLaneTokens", tokens);
+      tokenEl.textContent = tokens;
+
+      finalScoreEl.textContent = finalS;
+      finalBestEl.textContent = bestScore;
+      crashReasonEl.textContent = reason;
+
+      adReviveBtn.disabled = revivedThisRun;
+      adReviveBtn.textContent = revivedThisRun ? "Ad Revive Used" : "Watch Ad to Revive";
+      tokenReviveBtn.disabled = tokens < 3 || revivedThisRun;
+
+      inGameHud.style.display = "none";
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    function applyRevive() {
+      revivedThisRun = true; strikes = 0; shakeTimer = 10;
+      entities = entities.filter(e => e.z > 0.38 || e.type === "token");
+      updateStrikesUI();
+      adOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      inGameHud.style.display = "flex";
+      running = true; showToast("REVIVED!", "#00e5ff");
+      startMusic(); loop();
+    }
+
+    function watchAdToRevive() {
+      if (revivedThisRun) return;
+      gameOverOverlay.classList.add("hidden");
+      let handledByAdSense = false;
+      try {
+        if (typeof window.adBreak === "function") {
+          window.adBreak({
+            type: "reward",
+            name: "drift_lane_revive",
+            beforeAd: () => { handledByAdSense = true; },
+            beforeReward: (showAdFn) => { handledByAdSense = true; showAdFn(); },
+            adViewed: () => { applyRevive(); },
+            adDismissed: () => { gameOverOverlay.classList.remove("hidden"); },
+            adBreakDone: (info) => {
+              if (!handledByAdSense || info?.breakStatus === "notReady" || info?.breakStatus === "noAdPreloaded") {
+                runSimulatedAd();
+              }
+            }
+          });
+          setTimeout(() => {
+            if (!running && !handledByAdSense && adOverlay.classList.contains("hidden") && gameOverOverlay.classList.contains("hidden")) {
+              runSimulatedAd();
+            }
+          }, 350);
+          return;
+        }
+      } catch (_) {}
+      runSimulatedAd();
+    }
+
+    function runSimulatedAd() {
+      adOverlay.classList.remove("hidden");
+      let t = 3; adCountdown.textContent = t;
+      const iv = setInterval(() => {
+        t--;
+        if (t <= 0) { clearInterval(iv); applyRevive(); }
+        else adCountdown.textContent = t;
+      }, 1000);
+    }
+
+    function spawnEntity() {
+      const lanes = [-1, 0, 1];
+      const lane = lanes[Math.floor(Math.random() * lanes.length)];
+      const r = Math.random();
+      let type = "barrier";
+      if (r < 0.24) type = "car";
+      else if (r < 0.42) type = "token";
+      else if (r < 0.54) type = "pothole";
+      else if (r < 0.62) type = "boost";
+
+      entities.push({
+        type, lane, targetLane: lane, x: lane, z: 1.0,
+        passed: false, canShift: type === "car" && Math.random() < 0.35,
+        shifted: false,
+        color: type === "car" ? ["#ff2e63", "#a259ff", "#ff9f1c"][Math.floor(Math.random() * 3)] : "#ffe600"
+      });
+    }
+
+    function project(laneX, z, curveAtZ, hillAtZ) {
+      const p = 1 - z;
+      const roadW = ROAD_TOP_W + (ROAD_BOTTOM_W - ROAD_TOP_W) * Math.pow(p, 1.55);
+      const centerX = W / 2 + curveAtZ * (1 - p) * (1 - p) * Math.min(180, W * 0.2);
+      const y = HORIZON_Y + (H - HORIZON_Y) * Math.pow(p, 1.45) - hillAtZ * Math.sin(p * Math.PI) * 24;
+      const x = centerX + laneX * (roadW * 0.33);
+      return { x, y, roadW, p, centerX };
+    }
+
+    // Draw parallax hills, distant silhouettes, & trees on the horizon
+    function drawBackdrop(st) {
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 6);
+      sky.addColorStop(0, st.skyTop);
+      sky.addColorStop(1, st.skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, HORIZON_Y + 10);
+
+      // Sun + soft halo
+      const sunX = W / 2 + roadCurve * 55;
+      const sunY = HORIZON_Y - Math.min(34, H * 0.045);
+      const sunR = Math.min(54, H * 0.072);
+      ctx.fillStyle = st.sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = st.sunColor;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Far rolling hills (parallax)
+      ctx.fillStyle = st.hillFar;
+      ctx.beginPath();
+      ctx.moveTo(0, HORIZON_Y + 8);
+      for (let x = 0; x <= W + 24; x += 24) {
+        const worldX = x + parallaxX * 0.25;
+        let h;
+        if (st.name === "COUNTRY") {
+          h = 28 + Math.sin(worldX * 0.008) * 18 + Math.sin(worldX * 0.019) * 10;
+        } else if (st.name === "CITY") {
+          // Distant skyscraper silhouette behind near hills
+          const col = Math.floor(worldX / 42);
+          h = 26 + ((col * 37) % 44);
+        } else {
+          // Jagged volcanic peaks
+          h = 24 + Math.abs(Math.sin(worldX * 0.011)) * 42 + Math.sin(worldX * 0.03) * 8;
+        }
+        ctx.lineTo(x, HORIZON_Y - h);
+      }
+      ctx.lineTo(W, HORIZON_Y + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing city windows on far skyline
+      if (st.name === "CITY") {
+        ctx.fillStyle = "rgba(0, 229, 255, 0.35)";
+        const step = 42;
+        const offset = -((parallaxX * 0.25) % step);
+        for (let x = offset; x < W; x += step) {
+          const col = Math.floor((x + parallaxX * 0.25) / step);
+          const bh = 26 + ((col * 37) % 44);
+          if (bh > 42) {
+            ctx.fillRect(x + 8, HORIZON_Y - bh + 8, 5, 6);
+            ctx.fillRect(x + 20, HORIZON_Y - bh + 16, 5, 6);
+          }
+        }
+      }
+
+      // Near rolling hills (faster parallax)
+      ctx.fillStyle = st.hillNear;
+      ctx.beginPath();
+      ctx.moveTo(0, HORIZON_Y + 8);
+      for (let x = 0; x <= W + 20; x += 20) {
+        const worldX = x + parallaxX * 0.6;
+        const h = st.name === "VOLCANO"
+          ? 14 + Math.abs(Math.sin(worldX * 0.016)) * 22
+          : 16 + Math.sin(worldX * 0.013) * 12 + Math.cos(worldX * 0.025) * 6;
+        ctx.lineTo(x, HORIZON_Y - h);
+      }
+      ctx.lineTo(W, HORIZON_Y + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Distant tree line perched along the near horizon hills
+      const treeSpacing = 54;
+      const tOffset = -((parallaxX * 0.6) % treeSpacing);
+      for (let x = tOffset; x < W + treeSpacing; x += treeSpacing) {
+        const worldX = x + parallaxX * 0.6;
+        const hillH = st.name === "VOLCANO"
+          ? 14 + Math.abs(Math.sin(worldX * 0.016)) * 22
+          : 16 + Math.sin(worldX * 0.013) * 12 + Math.cos(worldX * 0.025) * 6;
+        drawBiomeTree(st, x, HORIZON_Y - hillH + 3, 0.42);
+      }
+    }
+
+    // Biome-specific trees (used on horizon & roadside)
+    function drawBiomeTree(st, x, y, s) {
+      if (st.prop === "tree") {
+        // Lush rounded country tree + pine variation
+        ctx.fillStyle = st.trunkColor;
+        ctx.fillRect(x - 3 * s, y - 14 * s, 6 * s, 14 * s);
+        ctx.fillStyle = st.treeShadow;
+        ctx.beginPath();
+        ctx.arc(x + 2 * s, y - 22 * s, 13 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = st.treeColor;
+        ctx.beginPath();
+        ctx.arc(x - 1 * s, y - 24 * s, 12 * s, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (st.prop === "palm") {
+        // Neon cyber-palm / synthwave boulevard tree for City
+        ctx.strokeStyle = st.trunkColor;
+        ctx.lineWidth = Math.max(1.5, 4 * s);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x - 4 * s, y - 18 * s, x + 2 * s, y - 34 * s);
+        ctx.stroke();
+        ctx.fillStyle = st.treeColor;
+        for (const ang of [-2.4, -1.7, -0.9, -0.3]) {
+          ctx.beginPath();
+          ctx.ellipse(
+            x + 2 * s + Math.cos(ang) * 10 * s,
+            y - 34 * s + Math.sin(ang) * 6 * s,
+            11 * s, 3 * s, ang, 0, Math.PI * 2
+          );
+          ctx.fill();
+        }
+      } else {
+        // Charred volcanic pine / ember tree for Volcano
+        ctx.fillStyle = st.trunkColor;
+        ctx.fillRect(x - 3 * s, y - 16 * s, 6 * s, 16 * s);
+        ctx.fillStyle = st.treeShadow;
+        ctx.beginPath();
+        ctx.moveTo(x - 14 * s, y - 10 * s);
+        ctx.lineTo(x, y - 36 * s);
+        ctx.lineTo(x + 14 * s, y - 10 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = st.treeColor;
+        ctx.beginPath();
+        ctx.arc(x, y - 32 * s, 3.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function update() {
+      const activeBoost = boostTimer > 0 ? 1.5 : 1.0;
+      if (boostTimer > 0) boostTimer--;
+      if (shakeTimer > 0) shakeTimer--;
+
+      speed = Math.min(maxSpeed, baseSpeed + distance * 0.000018) * activeBoost;
+      roadScroll = (roadScroll + speed * 42) % 2;
+      hillPhase += speed * 10;
+      distance += speed * 45;
+
+      if (Math.random() < 0.012) targetCurve = (Math.random() - 0.5) * 1.4;
+      roadCurve += (targetCurve - roadCurve) * 0.015;
+      parallaxX += roadCurve * speed * 180;
+
+      if (keysHeld.left || keysHeld.right) {
+        if (holdSteerTimer > 0) {
+          holdSteerTimer--;
+        } else {
+          if (keysHeld.left && !keysHeld.right) steerLeft();
+          else if (keysHeld.right && !keysHeld.left) steerRight();
+          holdSteerTimer = 10;
+        }
+      }
+
+      playerX += (playerLane - playerX) * 0.24;
+
+      if (combo > 1) {
+        comboTimer -= 0.45;
+        if (comboTimer <= 0) { combo = 1; comboTimer = 0; }
+      }
+      comboEl.textContent = combo;
+      comboBar.style.width = `${Math.max(0, Math.min(100, comboTimer))}%`;
+
+      const feverMult = strikes === 2 ? 1.5 : 1.0;
+      score += speed * 120 * combo * feverMult;
+      scoreEl.textContent = Math.floor(score);
+
+      if (!missionDone && score >= 300) {
+        missionDone = true; tokens += 2;
+        localStorage.setItem("driftLaneTokens", tokens);
+        localStorage.setItem("driftLaneMission", new Date().toDateString());
+        tokenEl.textContent = tokens;
+        showToast("DAILY MISSION +2 🪙!", "#ffe600");
+        updateMissionUI();
+      }
+
+      trail.push({ x: playerX, life: 1.0 });
+      if (trail.length > 8) trail.shift();
+      for (const tr of trail) tr.life -= 0.14;
+
+      spawnCooldown--;
+      if (spawnCooldown <= 0) {
+        spawnEntity();
+        spawnCooldown = Math.max(18, Math.floor(38 - distance * 0.02));
+      }
+
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const e = entities[i];
+        e.z -= e.type === "car" ? speed * 1.2 : speed;
+
+        if (e.canShift && !e.shifted && e.z < 0.68 && e.z > 0.35) {
+          e.shifted = true;
+          e.targetLane = e.lane === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        }
+        e.x += (e.targetLane - e.x) * 0.08;
+
+        if (!e.passed && (e.type === "car" || e.type === "barrier") && e.z < 0.08 && e.z > 0.01) {
+          const dx = Math.abs(e.x - playerX);
+          if (dx >= 0.48 && dx <= 0.95) {
+            e.passed = true; combo = Math.min(8, combo + 1); comboTimer = 100;
+            score += 25 * combo * feverMult;
+            playTone(620, 0.09, "triangle", 0.06);
+            showToast(`NEAR MISS +${Math.floor(25 * combo * feverMult)}!`, "#00e5ff");
+          }
+        }
+
+        if (e.z <= 0.11 && e.z >= 0.02 && Math.abs(e.x - playerX) < 0.44) {
+          if (e.type === "token") {
+            tokens++; streak++; strikes = 0; updateStrikesUI();
+            combo = Math.min(8, combo + 1); comboTimer = 100;
+            score += 50 * feverMult; tokenEl.textContent = tokens;
+            playTone(880, 0.12, "sine", 0.09);
+            showToast(streak % 3 === 0 ? "STREAK +100!" : "TOKEN! STRIKES RESET", "#ffe600");
+            if (streak % 3 === 0) score += 100;
+            entities.splice(i, 1); continue;
+          } else if (e.type === "boost") {
+            boostTimer = 75; score += 40;
+            playTone(520, 0.2, "sawtooth", 0.08);
+            showToast("BOOST!", "#00e5ff");
+            entities.splice(i, 1); continue;
+          } else if (e.type === "car") {
+            triggerCrash("Head-on collision with oncoming traffic!"); return;
+          } else {
+            strikes++; combo = 1; comboTimer = 0; streak = 0; shakeTimer = 14;
+            updateStrikesUI(); playTone(150, 0.18, "square", 0.1);
+            entities.splice(i, 1);
+            if (strikes >= 3) { triggerCrash("3 strikes without a token!"); return; }
+            else if (strikes === 2) showToast("2 STRIKES — 1.5x FEVER!", "#ff9f1c");
+            else showToast(e.type === "pothole" ? "POTHOLE! STRIKE 1" : "BARRIER! STRIKE 1", "#ff2e63");
+            continue;
+          }
+        }
+        if (e.z < -0.05) entities.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      const st = getStage();
+      stageBadge.textContent = st.name;
+
+      ctx.save();
+      if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+
+      drawBackdrop(st);
+
+      const hillAmp = Math.sin(hillPhase);
+      for (let i = SEGMENTS - 1; i >= 0; i--) {
+        const z1 = (i + 1) / SEGMENTS;
+        const z2 = i / SEGMENTS;
+        const p1 = project(0, z1, roadCurve, hillAmp);
+        const p2 = project(0, z2, roadCurve, hillAmp);
+        const stripe = Math.floor(z1 * 10 + roadScroll) % 2 === 0;
+
+        ctx.fillStyle = stripe ? st.grassA : st.grassB;
+        ctx.fillRect(0, p1.y, W, Math.max(2, p2.y - p1.y + 1));
+
+        const cw1 = p1.roadW * 0.56, cw2 = p2.roadW * 0.56;
+        ctx.fillStyle = stripe ? st.curbA : st.curbB;
+        ctx.beginPath();
+        ctx.moveTo(p1.centerX - cw1, p1.y);
+        ctx.lineTo(p1.centerX + cw1, p1.y);
+        ctx.lineTo(p2.centerX + cw2, p2.y + 1);
+        ctx.lineTo(p2.centerX - cw2, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        const rw1 = p1.roadW * 0.5, rw2 = p2.roadW * 0.5;
+        ctx.fillStyle = stripe ? st.roadA : st.roadB;
+        ctx.beginPath();
+        ctx.moveTo(p1.centerX - rw1, p1.y);
+        ctx.lineTo(p1.centerX + rw1, p1.y);
+        ctx.lineTo(p2.centerX + rw2, p2.y + 1);
+        ctx.lineTo(p2.centerX - rw2, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        if (stripe) {
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.lineWidth = Math.max(1, 3 * p2.p);
+          for (const div of [-0.5, 0.5]) {
+            ctx.beginPath();
+            ctx.moveTo(p1.centerX + div * (p1.roadW * 0.33), p1.y);
+            ctx.lineTo(p2.centerX + div * (p2.roadW * 0.33), p2.y);
+            ctx.stroke();
+          }
+        }
+
+        // Biome-matched roadside trees
+        if (i % 6 === 0) {
+          const ps = 0.32 + p2.p * 1.15;
+          for (const side of [-1, 1]) {
+            const px = p2.centerX + side * (p2.roadW * 0.72);
+            drawBiomeTree(st, px, p2.y, ps);
+          }
+        }
+      }
+
+      if (bestScore > 20) {
+        const diff = bestScore - score;
+        if (diff > 0 && diff < 90) {
+          const gp = project(0, diff / 90, roadCurve, hillAmp);
+          ctx.strokeStyle = "rgba(0, 229, 255, 0.7)";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(gp.centerX - gp.roadW * 0.45, gp.y - 46 * gp.p, gp.roadW * 0.9, 46 * gp.p);
+          ctx.fillStyle = "#00e5ff";
+          ctx.font = `bold ${Math.max(10, Math.floor(16 * gp.p))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("BEST", gp.centerX, gp.y - 50 * gp.p);
+        }
+      }
+
+      if (boostTimer > 0 || strikes === 2) {
+        ctx.strokeStyle = strikes === 2 ? "rgba(255,159,28,0.45)" : "rgba(0,229,255,0.4)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const lx = i % 2 === 0 ? 14 + Math.random() * 28 : W - 14 - Math.random() * 28;
+          const ly = HORIZON_Y + Math.random() * (H - HORIZON_Y);
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 48); ctx.stroke();
+        }
+      }
+
+      const sorted = [...entities].sort((a, b) => b.z - a.z);
+      for (const e of sorted) {
+        const ep = project(e.x, e.z, roadCurve, hillAmp);
+        const s = 0.28 + ep.p * 1.1;
+
+        if (e.type === "token") {
+          ctx.fillStyle = "#ffe600"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(ep.x, ep.y - 16 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (e.type === "boost") {
+          ctx.fillStyle = "#00e5ff";
+          ctx.beginPath();
+          ctx.moveTo(ep.x - 18 * s, ep.y - 2 * s);
+          ctx.lineTo(ep.x, ep.y - 22 * s);
+          ctx.lineTo(ep.x + 18 * s, ep.y - 2 * s);
+          ctx.closePath(); ctx.fill();
+        } else if (e.type === "pothole") {
+          ctx.fillStyle = "#0a0a0d"; ctx.strokeStyle = "#5c677d"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(ep.x, ep.y - 4 * s, 22 * s, 9 * s, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        } else if (e.type === "barrier") {
+          ctx.fillStyle = "#ff2e63";
+          ctx.fillRect(ep.x - 24 * s, ep.y - 22 * s, 48 * s, 22 * s);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(ep.x - 24 * s, ep.y - 14 * s, 48 * s, 6 * s);
+        } else if (e.type === "car") {
+          const cw = 46 * s, ch = 64 * s;
+          ctx.fillStyle = e.color;
+          ctx.beginPath(); ctx.roundRect(ep.x - cw / 2, ep.y - ch, cw, ch, 8 * s); ctx.fill();
+          ctx.fillStyle = "#0b0e14";
+          ctx.fillRect(ep.x - cw * 0.34, ep.y - ch * 0.45, cw * 0.68, ch * 0.22);
+          ctx.fillStyle = "#fff176";
+          ctx.fillRect(ep.x - cw * 0.38, ep.y - 8 * s, 8 * s, 5 * s);
+          ctx.fillRect(ep.x + cw * 0.38 - 8 * s, ep.y - 8 * s, 8 * s, 5 * s);
+        }
+      }
+
+      const pp = project(playerX, 0.06, roadCurve, hillAmp);
+      for (const tr of trail) {
+        const tp = project(tr.x, 0.06, roadCurve, hillAmp);
+        ctx.fillStyle = `rgba(0, 229, 255, ${tr.life * 0.16})`;
+        ctx.beginPath(); ctx.roundRect(tp.x - 24, tp.y - 58, 48, 56, 8); ctx.fill();
+      }
+
+      ctx.save();
+      ctx.shadowColor = strikes === 2 ? "#ff9f1c" : "#00e5ff";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = strikes === 2 ? "#ff9f1c" : "#00e5ff";
+      ctx.beginPath(); ctx.roundRect(pp.x - 26, pp.y - 68, 52, 68, 10); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(11, 14, 20, 0.8)";
+      ctx.fillRect(pp.x - 17, pp.y - 50, 34, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(pp.x - 19, pp.y - 65, 11, 4);
+      ctx.fillRect(pp.x + 8, pp.y - 65, 11, 4);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      if (!running) return;
+      update();
+      if (running) { draw(); rafId = requestAnimationFrame(loop); }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowLeft" || k === "a") {
+        if (!keysHeld.left && running) {
+          steerLeft();
+          holdSteerTimer = 14;
+        }
+        keysHeld.left = true;
+      }
+      if (e.key === "ArrowRight" || k === "d") {
+        if (!keysHeld.right && running) {
+          steerRight();
+          holdSteerTimer = 14;
+        }
+        keysHeld.right = true;
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowLeft" || k === "a") keysHeld.left = false;
+      if (e.key === "ArrowRight" || k === "d") keysHeld.right = false;
+    });
+
+    window.addEventListener("blur", () => {
+      keysHeld.left = false;
+      keysHeld.right = false;
+    });
+
+    let touchStartX = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!running) return;
+      touchStartX = e.clientX;
+      if (e.clientX < window.innerWidth / 2) steerLeft();
+      else steerRight();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!running || touchStartX === null) return;
+      const dx = e.clientX - touchStartX;
+      if (Math.abs(dx) > 36) {
+        if (dx < 0) steerLeft(); else steerRight();
+        touchStartX = e.clientX;
+      }
+    });
+
+    window.addEventListener("pointerup", () => { touchStartX = null; });
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+    adReviveBtn.addEventListener("click", watchAdToRevive);
+    tokenReviveBtn.addEventListener("click", () => {
+      if (tokens >= 3 && !revivedThisRun) {
+        tokens -= 3;
+        localStorage.setItem("driftLaneTokens", tokens);
+        tokenEl.textContent = tokens;
+        applyRevive();
+      }
+    });
+
+    muteBtn.addEventListener("click", () => {
+      audioMuted = !audioMuted;
+      muteBtn.textContent = audioMuted ? "Audio: OFF" : "Audio: ON";
+    });
+
+    updateMissionUI();
+    resize();
+  </script>
+</body>
+</html>
